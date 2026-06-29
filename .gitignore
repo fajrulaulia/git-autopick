@@ -28,5 +28,11 @@ go.work.sum
 .env
 
 # Editor/IDE
-# .idea/
-# .vscode/
+.idea/
+.vscode/
+
+.TRD/
+
+# Git Autopick binary
+git-autopick
+git-autopick-test
