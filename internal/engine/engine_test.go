@@ -136,6 +136,48 @@ func TestSyncMultipleCommits(t *testing.T) {
 	}
 }
 
+func TestSyncFirstRunUsesMergeBaseWhenMirrorDiverged(t *testing.T) {
+	e := setupEngineTest(t)
+	ctx := context.Background()
+
+	e.cfg.Create(config.Config{Source: "development", Mirror: "staging"})
+	e.session.Create("development", "staging")
+
+	// Add a mirror-only commit so the mirror tip is no longer an ancestor of
+	// development. First sync must discover from the merge-base, not from the
+	// divergent mirror tip.
+	e.gitRun("checkout", "staging")
+	os.WriteFile(filepath.Join(e.repoDir, "staging.txt"), []byte("staging-only"), 0644)
+	e.gitRun("add", ".")
+	e.gitRun("commit", "-m", "staging only")
+
+	e.gitRun("checkout", "development")
+	os.WriteFile(filepath.Join(e.repoDir, "dev.txt"), []byte("dev-only"), 0644)
+	e.gitRun("add", ".")
+	e.gitRun("commit", "-m", "development only")
+	devCommit := strings.TrimSpace(func() string {
+		out, _ := exec.Command("git", "-C", e.repoDir, "rev-parse", "HEAD").CombinedOutput()
+		return string(out)
+	}())
+
+	if err := e.eng.Sync(ctx); err != nil {
+		t.Fatalf("Sync failed: %v", err)
+	}
+
+	sess, _ := e.session.Load()
+	if sess.LastMirrored != devCommit {
+		t.Fatalf("expected lastMirrored %s, got %s", devCommit, sess.LastMirrored)
+	}
+
+	e.gitRun("checkout", "staging")
+	if _, err := os.Stat(filepath.Join(e.repoDir, "dev.txt")); err != nil {
+		t.Fatalf("expected development commit to be cherry-picked to staging: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(e.repoDir, "staging.txt")); err != nil {
+		t.Fatalf("expected staging-only commit to be preserved: %v", err)
+	}
+}
+
 func TestResume(t *testing.T) {
 	e := setupEngineTest(t)
 	ctx := context.Background()

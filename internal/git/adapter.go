@@ -18,6 +18,7 @@ type Adapter interface {
 	CherryPickContinue(ctx context.Context) error
 	CherryPickAbort(ctx context.Context) error
 	RevList(ctx context.Context, from, to string) ([]string, error)
+	MergeBase(ctx context.Context, left, right string) (string, error)
 	Status(ctx context.Context) (RepositoryStatus, error)
 	BranchExists(ctx context.Context, branch string) (bool, error)
 	IsClean(ctx context.Context) (bool, error)
@@ -75,6 +76,10 @@ func (g *GitAdapter) RevList(ctx context.Context, from, to string) ([]string, er
 		return []string{}, nil
 	}
 	return strings.Split(out, "\n"), nil
+}
+
+func (g *GitAdapter) MergeBase(ctx context.Context, left, right string) (string, error) {
+	return g.run(ctx, "merge-base", left, right)
 }
 
 func (g *GitAdapter) Status(ctx context.Context) (RepositoryStatus, error) {
