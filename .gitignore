@@ -33,6 +33,6 @@ go.work.sum
 
 .TRD/
 
-# Git Autopick binary
-git-autopick
-git-autopick-test
+# Git Autopick binaries built at repository root
+/git-autopick
+/git-autopick-test
