@@ -15,8 +15,15 @@ func (e *MirrorEngine) discoverCommits(ctx context.Context, sess *session.Sessio
 
 	from := sess.LastMirrored
 	if from == "" {
-		// find the merge-base between source and mirror
-		from = sess.Mirror
+		// On the first sync, use the fork point between source and mirror.
+		// The mirror branch may already have its own commits, so using the
+		// mirror tip directly can make `git rev-list --ancestry-path` return
+		// no commits even when source has commits after the shared base.
+		var err error
+		from, err = e.git.MergeBase(ctx, sess.Mirror, sess.Source)
+		if err != nil {
+			return nil, fmt.Errorf("merge-base %s %s: %w", sess.Mirror, sess.Source, err)
+		}
 	}
 
 	commits, err := e.git.RevList(ctx, from, sess.Source)

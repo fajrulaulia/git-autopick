@@ -142,6 +142,44 @@ func TestRevList(t *testing.T) {
 	}
 }
 
+func TestMergeBase(t *testing.T) {
+	dir := setupGitRepo(t)
+	a := git.NewAdapter(dir)
+	ctx := context.Background()
+
+	run := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
+		}
+	}
+
+	base := strings.TrimSpace(func() string {
+		out, _ := exec.Command("git", "-C", dir, "rev-parse", "HEAD").CombinedOutput()
+		return string(out)
+	}())
+
+	run("checkout", "-b", "staging")
+	os.WriteFile(filepath.Join(dir, "staging.txt"), []byte("staging"), 0644)
+	run("add", ".")
+	run("commit", "-m", "staging commit")
+
+	run("checkout", "main")
+	os.WriteFile(filepath.Join(dir, "main.txt"), []byte("main"), 0644)
+	run("add", ".")
+	run("commit", "-m", "main commit")
+
+	got, err := a.MergeBase(ctx, "staging", "main")
+	if err != nil {
+		t.Fatalf("MergeBase failed: %v", err)
+	}
+	if got != base {
+		t.Fatalf("expected merge-base %s, got %s", base, got)
+	}
+}
+
 func TestStatus(t *testing.T) {
 	dir := setupGitRepo(t)
 	a := git.NewAdapter(dir)

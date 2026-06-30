@@ -50,7 +50,11 @@ Then place the binary somewhere in your `PATH`.
 
 ### Start a session
 
+Run `start` while you are on the source branch. For example, to mirror new
+commits from `development` into `staging`:
+
 ```bash
+git checkout development
 git autopick start --mirror staging
 ```
 
@@ -58,6 +62,8 @@ Validates the repository, detects the current branch as source, confirms the
 mirror branch exists, and creates the session.
 
 ### Sync new commits
+
+Create or pull commits on the source branch, then run:
 
 ```bash
 git autopick sync
@@ -67,6 +73,11 @@ Checks out the source branch, discovers commits since the last mirrored
 commit, queues them, checks out the mirror branch, and cherry-picks one at a
 time. After each successful cherry-pick, `lastMirrored` advances so the same
 commit is never replayed.
+
+If sync reports no new commits, check the active source/mirror pair with
+`git autopick status`. It is expected when the source branch has no commits
+after the shared base with the mirror branch, or after all source commits have
+already been mirrored.
 
 ### Resume after conflict
 
